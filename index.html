@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Realtime Wheel Spinner</title>
+  <style>
+    body { text-align: center; font-family: Arial; margin-top: 50px; }
+    #result { font-size: 24px; margin-top: 20px; }
+    #wheel { margin: auto; }
+    canvas { border: 2px solid #333; }
+  </style>
+</head>
+<body>
+
+  <h1>🎡 Realtime Wheel Spinner</h1>
+  <button onclick="spin()">🎯 Spin</button>
+  <div id="result">Waiting for spin...</div>
+  <canvas id="wheel" width="400" height="400"></canvas>
+
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
+  <script>
+    // 🔥 Your Firebase config here:
+    const firebaseConfig = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+      databaseURL: "https://YOUR_PROJECT_ID-default-rtdb.firebaseio.com",
+      projectId: "YOUR_PROJECT_ID",
+      storageBucket: "YOUR_PROJECT_ID.appspot.com",
+      messagingSenderId: "YOUR_SENDER_ID",
+      appId: "YOUR_APP_ID"
+    };
+
+    // Initialize Firebase
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+    const resultRef = db.ref("spinResult");
+
+    const options = ["Red", "Blue", "Green", "Yellow", "Orange", "Purple", "Pink"];
+    const canvas = document.getElementById("wheel");
+    const ctx = canvas.getContext("2d");
+    const center = canvas.width / 2;
+    const radius = center;
+    const sliceAngle = (2 * Math.PI) / options.length;
+
+    function drawWheel() {
+      for (let i = 0; i < options.length; i++) {
+        ctx.beginPath();
+        ctx.moveTo(center, center);
+        ctx.arc(center, center, radius, i * sliceAngle, (i + 1) * sliceAngle);
+        ctx.fillStyle = i % 2 === 0 ? "#ddd" : "#bbb";
+        ctx.fill();
+        ctx.stroke();
+        ctx.save();
+        ctx.translate(center, center);
+        ctx.rotate(i * sliceAngle + sliceAngle / 2);
+        ctx.textAlign = "right";
+        ctx.fillStyle = "#000";
+        ctx.font = "16px Arial";
+        ctx.fillText(options[i], radius - 10, 5);
+        ctx.restore();
+      }
+    }
+
+    drawWheel();
+
+    function spin() {
+      const randomIndex = Math.floor(Math.random() * options.length);
+      const selected = options[randomIndex];
+      // Save to Firebase
+      resultRef.set(selected);
+    }
+
+    // Listen for real-time updates
+    resultRef.on("value", (snapshot) => {
+      const val = snapshot.val();
+      if (val) {
+        document.getElementById("result").innerText = `🎉 Result: ${val}`;
+      }
+    });
+  </script>
+</body>
+</html>
